@@ -1,0 +1,80 @@
+versi: '3.8'
+x-umum:
+  basis data:
+    & lingkungan basis data
+    # Jangan hapus "&db-password" dari akhir baris di bawah ini, itu penting
+    # untuk fungsi Panel.
+    KATA SANDI MYSQL: &db-password "UBAH SAYA"
+    KATA SANDI ROOT MYSQL: "UBAH SAYA JUGA"
+  panel:
+    &lingkungan panel
+    # URL ini haruslah URL yang digunakan reverse proxy Anda untuk mengarahkan ke server panel.
+    URL_APLIKASI: "https://pterodactyl.example.com"
+    # Daftar zona waktu yang valid dapat ditemukan di sini: http://php.net/manual/en/timezones.php
+    ZONA WAKTU APLIKASI: "UTC"
+    APP_SERVICE_AUTHOR: "noreply@example.com"
+    TRUSTED_PROXIES: "*" # Atur ini ke IP proxy Anda
+    # Hapus komentar pada baris di bawah ini dan atur ke nilai yang tidak kosong jika Anda ingin menggunakan Let's Encrypt
+    # untuk menghasilkan sertifikat SSL untuk Panel.
+    # LE_EMAIL: ""
+  surat:
+    &lingkungan surat
+    EMAIL_DARI: "noreply@example.com"
+    MAIL_DRIVER: "smtp"
+    MAIL_HOST: "mail"
+    MAIL_PORT: "1025"
+    NAMA PENGGUNA EMAIL: ""
+    KATA SANDI EMAIL: ""
+    ENKRIPSI_EMAIL: "benar"
+ 
+#
+# ------------------------------------------------------------------------------------------
+# ZONA BAHAYA DI BAWAH
+#
+# Sisa isi file ini kemungkinan tidak perlu diubah. Harap hanya melakukan modifikasi
+# Di bawah ini jika Anda mengerti apa yang Anda lakukan.
+#
+Layanan:
+  basis data:
+    gambar: mariadb:10.5
+    mulai ulang: selalu
+    perintah: --default-authentication-plugin=mysql_native_password
+    volume:
+      - "/srv/pterodactyl/database:/var/lib/mysql"
+    lingkungan:
+      <<: *lingkungan-db
+      BASIS DATA MYSQL: "panel"
+      PENGGUNA_MYSQL: "pterodactyl"
+  cache:
+    gambar: redis:alpine
+    mulai ulang: selalu
+  panel:
+    gambar: ghcr.io/pterodactyl/panel:latest
+    mulai ulang: selalu
+    pelabuhan:
+      - "80:80"
+      - "443:443"
+    tautan:
+      - basis data
+      - cache
+    volume:
+      - "/srv/pterodactyl/var/:/app/var/"
+      - "/srv/pterodactyl/nginx/:/etc/nginx/http.d/"
+      - "/srv/pterodactyl/certs/:/etc/letsencrypt/"
+      - "/srv/pterodactyl/logs/:/app/storage/logs"
+    lingkungan:
+      <<: [*lingkungan panel, *lingkungan email]
+      KATA SANDI DATA BADAN: *kata sandi basis data
+      APP_ENV: "produksi"
+      APP_ENVIRONMENT_ONLY: "false"
+      DRIVER_CACHE: "redis"
+      SESSION_DRIVER: "redis"
+      QUEUE_DRIVER: "redis"
+      REDIS_HOST: "cache"
+      DB_HOST: "basis data"
+      PORT_DB: "3306"
+jaringan:
+  bawaan:
+    ipam:
+      konfigurasi:
+        - subnet: 172.20.0.0/16
